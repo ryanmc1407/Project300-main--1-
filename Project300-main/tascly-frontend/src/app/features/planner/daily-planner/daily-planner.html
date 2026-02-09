@@ -1,0 +1,124 @@
+<div class="daily-planner">
+    <!-- Header -->
+    <div class="planner-header">
+        <div>
+            <h1 class="planner-title">Daily Planner</h1>
+            <p class="planner-subtitle">{{ getFormattedDate() }}</p>
+        </div>
+        <div class="header-actions">
+            <button class="btn-secondary" (click)="previousDay()">← Previous Day</button>
+            <button class="btn-primary" (click)="goToToday()">Today</button>
+            <button class="btn-secondary" (click)="nextDay()">Next Day →</button>
+        </div>
+    </div>
+
+    <div class="planner-content">
+        <!-- Time Slots Column -->
+        <div class="time-slots">
+            <div class="slots-header">
+                <h2>Schedule</h2>
+                <span class="time-range">8:00 AM - 8:00 PM</span>
+            </div>
+
+            @for (slot of timeSlots; track slot.hour; let i = $index) {
+            <div class="time-slot">
+                <div class="slot-time">{{ slot.label }}</div>
+                <div class="slot-content" cdkDropList [id]="'slot-' + i" [cdkDropListData]="slot.tasks"
+                    [cdkDropListConnectedTo]="getDropListIds()" (cdkDropListDropped)="onTaskDrop($event, slot)">
+                    @if (slot.tasks.length === 0) {
+                    <div class="empty-slot">No tasks scheduled</div>
+                    }
+                    @for (task of slot.tasks; track task.id) {
+                    <div class="scheduled-task" [class]="getPriorityClass(task.priority)"
+                        [class.completed]="task.status === 'Done'" cdkDrag [cdkDragData]="task">
+                        <div class="task-actions-overlay">
+                            <button class="action-btn complete-btn" (click)="toggleTaskCompletion($event, task)"
+                                [title]="task.status === 'Done' ? 'Mark as Todo' : 'Mark as Complete'">
+                                {{ task.status === 'Done' ? '↩️' : '✅' }}
+                            </button>
+                            <button class="action-btn delete-btn" (click)="deleteTask($event, task.id!)"
+                                title="Delete Task">
+                                🗑️
+                            </button>
+                        </div>
+                        <div class="task-header">
+                            <span class="task-title">{{ task.title }}</span>
+                            <span class="priority-badge" [class]="getPriorityClass(task.priority)">
+                                {{ task.priority }}
+                            </span>
+                        </div>
+                        @if (task.description) {
+                        <p class="task-description">{{ task.description }}</p>
+                        }
+                        <div class="task-meta">
+                            <span class="status-badge" [class]="getStatusClass(task.status)">{{ task.status }}</span>
+                            @if (task.scheduledEnd) {
+                            <span class="task-duration">
+                                {{ task.scheduledStart | date:'h:mm a' }} - {{ task.scheduledEnd | date:'h:mm a' }}
+                            </span>
+                            }
+                        </div>
+                    </div>
+                    }
+                </div>
+            </div>
+            }
+        </div>
+
+        <!-- Unscheduled Tasks Sidebar -->
+        <div class="unscheduled-sidebar">
+            <div class="sidebar-header">
+                <h2>Unscheduled Tasks</h2>
+                <button class="btn-primary btn-sm">+ New Task</button>
+            </div>
+
+            <div class="unscheduled-list" cdkDropList id="unscheduled-list" [cdkDropListData]="unscheduledTasks"
+                [cdkDropListConnectedTo]="getDropListIds()" (cdkDropListDropped)="onTaskDrop($event)">
+                <!-- I'm adding a hint if tasks are scheduled for future days -->
+                @if (futureTasksCount > 0) {
+                <div class="future-tasks-hint">
+                    <span class="hint-icon">📅</span>
+                    <span class="hint-text"><b>{{ futureTasksCount }}</b> tasks scheduled for future days</span>
+                </div>
+                }
+
+                @if (unscheduledTasks.length === 0) {
+                <div class="empty-state">
+                    <p>All tasks are scheduled! 🎉</p>
+                </div>
+                }
+                @for (task of unscheduledTasks; track task.id) {
+                <div class="unscheduled-task" [class]="getPriorityClass(task.priority)"
+                    [class.completed]="task.status === 'Done'" cdkDrag [cdkDragData]="task">
+                    <div class="task-actions-overlay">
+                        <button class="action-btn complete-btn" (click)="toggleTaskCompletion($event, task)"
+                            [title]="task.status === 'Done' ? 'Mark as Todo' : 'Mark as Complete'">
+                            {{ task.status === 'Done' ? '↩️' : '✅' }}
+                        </button>
+                        <button class="action-btn delete-btn" (click)="deleteTask($event, task.id!)"
+                            title="Delete Task">
+                            🗑️
+                        </button>
+                    </div>
+                    <div class="task-header">
+                        <span class="task-title">{{ task.title }}</span>
+                        <span class="priority-badge" [class]="getPriorityClass(task.priority)">
+                            {{ task.priority }}
+                        </span>
+                    </div>
+                    @if (task.description) {
+                    <p class="task-description">{{ task.description }}</p>
+                    }
+                    @if (task.assignedTo) {
+                    <div class="task-assignee">Assigned to: {{ task.assignedTo.name }}</div>
+                    }
+                    <div class="task-actions">
+                        <button class="btn-link">Schedule</button>
+                        <button class="btn-link">Edit</button>
+                    </div>
+                </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

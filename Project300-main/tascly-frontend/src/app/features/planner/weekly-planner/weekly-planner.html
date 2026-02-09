@@ -1,0 +1,134 @@
+<div class="weekly-planner">
+    <!-- Header -->
+    <div class="planner-header">
+        <div>
+            <h1 class="planner-title">Weekly Planner</h1>
+            <p class="planner-subtitle">{{ getWeekRange() }}</p>
+        </div>
+        <div class="header-actions">
+            <button class="btn-secondary" (click)="previousWeek()">← Previous Week</button>
+            <button class="btn-primary" (click)="goToToday()">This Week</button>
+            <button class="btn-secondary" (click)="nextWeek()">Next Week →</button>
+        </div>
+    </div>
+
+    <!-- Week Summary -->
+    <div class="week-summary">
+        <div class="summary-card">
+            <div class="summary-label">Total Tasks</div>
+            <div class="summary-value">{{ weekSummary.totalTasks }}</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label">Completed</div>
+            <div class="summary-value">{{ weekSummary.completedTasks }}</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label">Estimated Hours</div>
+            <div class="summary-value">{{ weekSummary.totalHours }}h</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label">Capacity</div>
+            <div class="summary-value">{{ weekSummary.capacityHours }}h</div>
+            <div class="capacity-bar">
+                <div class="capacity-fill" [style.width.%]="(weekSummary.totalHours / weekSummary.capacityHours) * 100">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="planner-content">
+        <!-- Weekly Grid -->
+        <div class="weekly-grid">
+            @for (day of weekDays; track day.date; let i = $index) {
+            <div class="day-column" [class.today]="isToday(day.date)">
+                <div class="day-header">
+                    <div class="day-name">{{ day.dayName }}</div>
+                    <div class="day-date">{{ day.date.getDate() }}</div>
+                    <div class="day-workload" [class]="getWorkloadClass(day.totalHours)">
+                        {{ day.totalHours }}h
+                    </div>
+                </div>
+
+                <div class="day-tasks" cdkDropList [id]="'day-' + i" [cdkDropListData]="day.tasks"
+                    [cdkDropListConnectedTo]="getDropListIds()" (cdkDropListDropped)="onTaskDrop($event, day)">
+                    @if (day.tasks.length === 0) {
+                    <div class="empty-day">No tasks</div>
+                    }
+                    @for (task of day.tasks; track task.id) {
+                    <div class="week-task" [class]="getPriorityClass(task.priority)"
+                        [class.completed]="task.status === 'Done'" cdkDrag [cdkDragData]="task">
+                        <div class="task-actions-overlay">
+                            <button class="action-btn complete-btn" (click)="toggleTaskCompletion($event, task)"
+                                [title]="task.status === 'Done' ? 'Mark as Todo' : 'Mark as Complete'">
+                                {{ task.status === 'Done' ? '↩️' : '✅' }}
+                            </button>
+                            <button class="action-btn delete-btn" (click)="deleteTask($event, task.id!)"
+                                title="Delete Task">
+                                🗑️
+                            </button>
+                        </div>
+                        <div class="task-priority-indicator" [class]="getPriorityClass(task.priority)"></div>
+                        <div class="task-content">
+                            <div class="task-title">{{ task.title }}</div>
+                            @if (task.estimatedHours) {
+                            <div class="task-hours">{{ task.estimatedHours }}h</div>
+                            }
+                            <div class="task-type">{{ task.type }}</div>
+                        </div>
+                    </div>
+                    }
+                </div>
+            </div>
+            }
+        </div>
+
+        <!-- Unscheduled Tasks Sidebar -->
+        <div class="unscheduled-sidebar">
+            <div class="sidebar-header">
+                <h2>Backlog / Unscheduled</h2>
+            </div>
+
+            <div class="unscheduled-list" cdkDropList id="unscheduled-list" [cdkDropListData]="unscheduledTasks"
+                [cdkDropListConnectedTo]="getDropListIds()" (cdkDropListDropped)="onTaskDrop($event)">
+                @if (futureTasksCount > 0) {
+                <div class="future-tasks-hint">
+                    <span class="hint-icon">📅</span>
+                    <span class="hint-text"><b>{{ futureTasksCount }}</b> tasks scheduled for future weeks</span>
+                </div>
+                }
+
+                @if (unscheduledTasks.length === 0) {
+                <div class="empty-state">
+                    <p>No unscheduled tasks</p>
+                </div>
+                }
+                @for (task of unscheduledTasks; track task.id) {
+                <div class="unscheduled-item" [class]="getPriorityClass(task.priority)"
+                    [class.completed]="task.status === 'Done'" cdkDrag [cdkDragData]="task">
+                    <div class="task-actions-overlay">
+                        <button class="action-btn complete-btn" (click)="toggleTaskCompletion($event, task)"
+                            [title]="task.status === 'Done' ? 'Mark as Todo' : 'Mark as Complete'">
+                            {{ task.status === 'Done' ? '↩️' : '✅' }}
+                        </button>
+                        <button class="action-btn delete-btn" (click)="deleteTask($event, task.id!)"
+                            title="Delete Task">
+                            🗑️
+                        </button>
+                    </div>
+                    <div class="item-title">{{ task.title }}</div>
+                    <div class="item-meta">
+                        <span class="item-priority" [class]="getPriorityClass(task.priority)">{{ task.priority }}</span>
+                        @if (task.estimatedHours) {
+                        <span class="item-hours">{{ task.estimatedHours }}h</span>
+                        }
+                    </div>
+                    @if (task.assignedTo) {
+                    <div class="item-assignee">Assigned to: {{ task.assignedTo.name }}</div>
+                    }
+                </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
